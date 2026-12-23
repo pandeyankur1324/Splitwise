@@ -6,10 +6,11 @@ import { SubmitButton } from "@/components/submit-button";
 import { signupAction } from "@/lib/auth/actions";
 import { idle } from "@/lib/validation/schemas";
 
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string }) {
   const [state, action] = useActionState(signupAction, idle);
   return (
     <form action={action} className="flex flex-col gap-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <Field
         label="Name"
         name="name"

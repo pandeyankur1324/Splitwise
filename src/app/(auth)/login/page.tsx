@@ -3,7 +3,15 @@ import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Log in — Splitwise" };
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
+  const signupHref = next
+    ? `/signup?next=${encodeURIComponent(next)}`
+    : "/signup";
   return (
     <main className="flex flex-1 flex-col gap-6">
       <div>
@@ -12,12 +20,12 @@ export default function LoginPage() {
           Log in to pick up where you left off.
         </p>
       </div>
-      <LoginForm />
+      <LoginForm next={next} />
       <div className="flex justify-between text-sm">
         <Link href="/forgot" className="text-brand-600 hover:underline">
           Forgot password?
         </Link>
-        <Link href="/signup" className="text-brand-600 hover:underline">
+        <Link href={signupHref} className="text-brand-600 hover:underline">
           Create account
         </Link>
       </div>

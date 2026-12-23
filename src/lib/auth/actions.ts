@@ -92,12 +92,19 @@ export async function signupAction(
   });
 
   await createSession(created.id);
-  redirect("/home");
+  redirect(safeNext(formData.get("next")));
 }
 
 /* ------------------------------------------------------------------ */
 /* Login                                                               */
 /* ------------------------------------------------------------------ */
+
+function safeNext(raw: FormDataEntryValue | null): string {
+  const v = typeof raw === "string" ? raw : "";
+  // Only allow in-app paths — prevents open redirect.
+  if (v.startsWith("/") && !v.startsWith("//")) return v;
+  return "/home";
+}
 
 export async function loginAction(
   _prev: ActionState,
@@ -138,7 +145,7 @@ export async function loginAction(
   }
 
   await createSession(found.id);
-  redirect("/home");
+  redirect(safeNext(formData.get("next")));
 }
 
 /* ------------------------------------------------------------------ */

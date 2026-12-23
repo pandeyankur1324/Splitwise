@@ -3,7 +3,13 @@ import { SignupForm } from "./signup-form";
 
 export const metadata = { title: "Sign up — Splitwise" };
 
-export default function SignupPage() {
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   return (
     <main className="flex flex-1 flex-col gap-6">
       <div>
@@ -12,10 +18,10 @@ export default function SignupPage() {
           Track shared expenses — no more math over text.
         </p>
       </div>
-      <SignupForm />
+      <SignupForm next={next} />
       <p className="text-sm">
         Already have an account?{" "}
-        <Link href="/login" className="text-brand-600 hover:underline">
+        <Link href={loginHref} className="text-brand-600 hover:underline">
           Log in
         </Link>
       </p>

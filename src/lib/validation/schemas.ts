@@ -49,6 +49,49 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
+/* Groups ------------------------------------------------------------ */
+
+const currencySchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{3}$/, "Use a 3-letter currency code (e.g. INR)");
+
+export const createGroupSchema = z.object({
+  name: z.string().trim().min(1, "Please enter a name").max(80, "Too long"),
+  description: z
+    .string()
+    .trim()
+    .max(500, "Too long")
+    .optional()
+    .or(z.literal("")),
+  currency: currencySchema.default("INR"),
+  simplifyDebts: z.boolean().default(true),
+});
+
+export const updateGroupSchema = createGroupSchema.partial();
+
+export const inviteCreateSchema = z.object({
+  groupId: z.string().uuid(),
+  email: emailSchema.optional().or(z.literal("")),
+});
+
+export const acceptInviteSchema = z.object({
+  token: z.string().min(1),
+});
+
+export const memberRoleSchema = z.object({
+  groupId: z.string().uuid(),
+  userId: z.string().uuid(),
+  role: z.enum(["owner", "admin", "member"]),
+});
+
+export const groupIdSchema = z.object({ groupId: z.string().uuid() });
+export const memberIdSchema = z.object({
+  groupId: z.string().uuid(),
+  userId: z.string().uuid(),
+});
+
 export type ActionState = {
   ok: boolean;
   error?: string;
