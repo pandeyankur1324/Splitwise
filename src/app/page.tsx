@@ -1,6 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { currentUser } from "@/lib/auth/current-user";
 
-export default function HomePage() {
+export default async function LandingPage() {
+  const user = await currentUser();
+  if (user) redirect("/home");
+
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-10 text-center">
       <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-500 text-3xl font-bold text-white shadow-lg">
@@ -22,10 +27,6 @@ export default function HomePage() {
           Log in
         </Link>
       </div>
-
-      <p className="pt-6 text-xs text-neutral-500">
-        Phase 1 scaffold · Next.js · Neon Postgres
-      </p>
     </main>
   );
 }

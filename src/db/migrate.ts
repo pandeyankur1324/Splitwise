@@ -1,7 +1,12 @@
 import "dotenv/config";
-import { drizzle } from "drizzle-orm/neon-http";
-import { migrate } from "drizzle-orm/neon-http/migrator";
-import { neon } from "@neondatabase/serverless";
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-serverless";
+import { migrate } from "drizzle-orm/neon-serverless/migrator";
+import ws from "ws";
+
+if (typeof WebSocket === "undefined") {
+  neonConfig.webSocketConstructor = ws;
+}
 
 async function main() {
   const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
@@ -11,12 +16,13 @@ async function main() {
     );
   }
 
-  const sql = neon(url);
-  const db = drizzle(sql);
+  const pool = new Pool({ connectionString: url });
+  const db = drizzle(pool);
 
   console.log("Running migrations...");
   await migrate(db, { migrationsFolder: "./drizzle" });
   console.log("Migrations complete.");
+  await pool.end();
 }
 
 main().catch((err) => {

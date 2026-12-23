@@ -16,10 +16,12 @@
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
     "@node-rs/argon2": "^2.0.2",
+    "@types/ws": "^8.18.2",
     "drizzle-orm": "^0.38.3",
     "next": "15.5.31",
     "react": "19.0.0",
     "react-dom": "19.0.0",
+    "ws": "^8.23.4",
     "zod": "^3.24.1"
   },
   "devDependencies": {
