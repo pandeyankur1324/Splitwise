@@ -3,23 +3,33 @@ import { drizzle } from "drizzle-orm/neon-serverless";
 import ws from "ws";
 import * as schema from "./schema";
 
-// WebSocket driver so we get real multi-statement transactions.
-// Only applied in Node — the global WebSocket is used in Edge/browser.
 if (typeof WebSocket === "undefined") {
   neonConfig.webSocketConstructor = ws;
 }
 
-const connectionString = process.env.DATABASE_URL ?? process.env.NEON_DB;
-if (!connectionString) {
-  throw new Error(
-    "DATABASE_URL (or NEON_DB) is not set. Copy .env.example to .env.local and fill it in."
-  );
+type Db = ReturnType<typeof drizzle<typeof schema>>;
+
+const globalForDb = globalThis as unknown as { __pool?: Pool; __db?: Db };
+
+// Connect on first use so `next build` doesn't need database credentials.
+function init(): Db {
+  if (globalForDb.__db) return globalForDb.__db;
+  const connectionString = process.env.DATABASE_URL ?? process.env.NEON_DB;
+  if (!connectionString) {
+    throw new Error(
+      "DATABASE_URL (or NEON_DB) is not set. Copy .env.example to .env.local and fill it in."
+    );
+  }
+  const pool = globalForDb.__pool ?? new Pool({ connectionString });
+  globalForDb.__pool = pool;
+  globalForDb.__db = drizzle(pool, { schema });
+  return globalForDb.__db;
 }
 
-const globalForDb = globalThis as unknown as { __pool?: Pool };
-const pool =
-  globalForDb.__pool ?? new Pool({ connectionString });
-if (process.env.NODE_ENV !== "production") globalForDb.__pool = pool;
-
-export const db = drizzle(pool, { schema });
-export type DB = typeof db;
+export const db = new Proxy({} as Db, {
+  get(_target, prop) {
+    const real = init();
+    const value = Reflect.get(real, prop, real);
+    return typeof value === "function" ? value.bind(real) : value;
+  },
+});
