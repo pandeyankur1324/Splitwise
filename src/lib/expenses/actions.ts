@@ -321,10 +321,12 @@ export async function deleteExpenseAction(
       });
     });
 
-    revalidatePath(`/groups/${row.groupId}`);
-    revalidatePath(`/groups/${row.groupId}/balances`);
-    return { ok: true, message: "Deleted" };
+    revalidatePath(`/groups/${row.groupId}`, "layout");
+    revalidatePath("/home");
+    revalidatePath("/activity");
+    redirect(`/groups/${row.groupId}`);
   } catch (e) {
+    if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
     return failure(e);
   }
 }
