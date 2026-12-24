@@ -110,6 +110,17 @@ export const createExpenseSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
+export const updateExpenseSchema = createExpenseSchema
+  .omit({ groupId: true })
+  .extend({ expenseId: z.string().uuid() });
+
+export const commentSchema = z.object({
+  expenseId: z.string().uuid(),
+  body: z.string().trim().min(1, "Write something first").max(1000, "Too long"),
+});
+
+export const deleteCommentSchema = z.object({ commentId: z.string().uuid() });
+
 export const deleteExpenseSchema = z.object({
   expenseId: z.string().uuid(),
 });

@@ -1,42 +1,114 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth/current-user";
+import { getBalanceSummary } from "@/lib/expenses/summary";
+import { listActivityForUser } from "@/lib/activity/queries";
+import { ActivityList } from "@/components/activity-list";
+import { formatMoney } from "@/lib/money";
 
 export const metadata = { title: "Home — Splitwise" };
 
 export default async function HomePage() {
   const user = await requireUser();
+  const [summary, activity] = await Promise.all([
+    getBalanceSummary(user.id),
+    listActivityForUser(user.id, 5),
+  ]);
+
+  const currencies = Object.keys(summary.totals);
+  const hasAny = summary.groups.length > 0;
+
   return (
     <main className="flex flex-col gap-6 p-6">
       <header>
-        <p className="text-sm text-neutral-500">Hi {user.name.split(" ")[0]} 👋</p>
+        <p className="text-sm text-neutral-500">Hi {user.name.split(" ")[0]}</p>
         <h1 className="mt-1 text-2xl font-bold">Your balance</h1>
       </header>
 
-      <section className="card">
-        <p className="text-sm text-neutral-500">Overall</p>
-        <p className="mt-1 text-3xl font-bold text-neutral-400">₹0.00</p>
-        <p className="mt-2 text-sm text-neutral-500">
-          No activity yet. Create a group or add an expense to get started.
-        </p>
-      </section>
+      {!hasAny ? (
+        <section className="card text-sm text-neutral-500">
+          <p>No groups yet.</p>
+          <Link href="/groups/new" className="mt-2 inline-block text-brand-600 hover:underline">
+            Create your first group →
+          </Link>
+        </section>
+      ) : (
+        <>
+          {currencies.map((cur) => {
+            const t = summary.totals[cur]!;
+            const net = t.owedMinor - t.oweMinor;
+            return (
+              <section key={cur} className="flex flex-col gap-3">
+                <div className="card">
+                  <p className="text-sm text-neutral-500">Overall ({cur})</p>
+                  <p
+                    className={[
+                      "mt-1 text-3xl font-bold",
+                      net > 0n ? "text-green-600" : net < 0n ? "text-red-600" : "text-neutral-400",
+                    ].join(" ")}
+                  >
+                    {net < 0n ? "-" : ""}
+                    {formatMoney(net < 0n ? -net : net, cur)}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="card">
+                    <p className="text-xs text-neutral-500">You are owed</p>
+                    <p className="mt-1 text-xl font-semibold text-green-600">
+                      {formatMoney(t.owedMinor, cur)}
+                    </p>
+                  </div>
+                  <div className="card">
+                    <p className="text-xs text-neutral-500">You owe</p>
+                    <p className="mt-1 text-xl font-semibold text-red-600">
+                      {formatMoney(t.oweMinor, cur)}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            );
+          })}
 
-      <section className="grid grid-cols-2 gap-3">
-        <div className="card">
-          <p className="text-xs text-neutral-500">You are owed</p>
-          <p className="mt-1 text-xl font-semibold text-green-600">₹0.00</p>
-        </div>
-        <div className="card">
-          <p className="text-xs text-neutral-500">You owe</p>
-          <p className="mt-1 text-xl font-semibold text-red-600">₹0.00</p>
-        </div>
-      </section>
+          <section>
+            <h2 className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+              By group
+            </h2>
+            <ul className="flex flex-col gap-2">
+              {summary.groups.map((g) => (
+                <li key={g.groupId}>
+                  <Link
+                    href={`/groups/${g.groupId}/balances`}
+                    className="card flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                  >
+                    <span className="truncate">{g.groupName}</span>
+                    {g.netMinor === 0n ? (
+                      <span className="text-sm text-neutral-500">settled up</span>
+                    ) : g.netMinor > 0n ? (
+                      <span className="text-sm font-medium text-green-700 dark:text-green-400">
+                        you get {formatMoney(g.netMinor, g.currency)}
+                      </span>
+                    ) : (
+                      <span className="text-sm font-medium text-red-600 dark:text-red-400">
+                        you owe {formatMoney(-g.netMinor, g.currency)}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
 
       <section>
-        <h2 className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
-          Recent activity
-        </h2>
-        <div className="card text-sm text-neutral-500">
-          Activity will show up here once you add expenses.
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
+            Recent activity
+          </h2>
+          <Link href="/activity" className="text-xs text-brand-600 hover:underline">
+            See all
+          </Link>
         </div>
+        <ActivityList items={activity} />
       </section>
     </main>
   );

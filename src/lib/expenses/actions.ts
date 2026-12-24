@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   expenses,
@@ -24,6 +24,7 @@ import {
   createExpenseSchema,
   deleteExpenseSchema,
   createSettlementSchema,
+  updateExpenseSchema,
   formErrors,
   type ActionState,
 } from "@/lib/validation/schemas";
@@ -148,6 +149,105 @@ export async function createExpenseAction(
     revalidatePath("/home");
     revalidatePath("/activity");
     redirect(`/groups/${data.groupId}`);
+  } catch (e) {
+    if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
+    return failure(e);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Update expense                                                      */
+/* ------------------------------------------------------------------ */
+
+export async function updateExpenseAction(
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  try {
+    const user = await requireUser();
+
+    const parsed = updateExpenseSchema.safeParse({
+      expenseId: formData.get("expenseId"),
+      description: formData.get("description"),
+      amount: formData.get("amount"),
+      payerUserId: formData.get("payerUserId"),
+      participantUserIds: formData.getAll("participantUserIds").map(String),
+      occurredAt: formData.get("occurredAt") || undefined,
+      notes: formData.get("notes") || undefined,
+    });
+    if (!parsed.success) return formErrors(parsed.error.flatten());
+    const data = parsed.data;
+
+    const [existing] = await db
+      .select()
+      .from(expenses)
+      .where(and(eq(expenses.id, data.expenseId), isNull(expenses.deletedAt)))
+      .limit(1);
+    if (!existing || !existing.groupId) throw new NotFoundError("Expense not found");
+    const groupId = existing.groupId;
+
+    const role = await requireGroupMember(groupId, user.id);
+    if (existing.createdBy !== user.id && role === "member") {
+      throw new ForbiddenError("Only the expense creator or an admin can edit");
+    }
+    await assertAllMembers(groupId, [data.payerUserId, ...data.participantUserIds]);
+
+    const amountMinor = toMinor(data.amount);
+    const uniqueParticipants = [...new Set(data.participantUserIds)];
+    const shares = splitEvenly(amountMinor, uniqueParticipants.length);
+    const occurredAt = data.occurredAt ? new Date(data.occurredAt) : existing.occurredAt;
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(expenses)
+        .set({
+          description: data.description,
+          amountMinor,
+          notes: data.notes ?? null,
+          occurredAt,
+          updatedAt: new Date(),
+        })
+        .where(eq(expenses.id, data.expenseId));
+
+      await tx.delete(expensePayers).where(eq(expensePayers.expenseId, data.expenseId));
+      await tx.delete(expenseSplits).where(eq(expenseSplits.expenseId, data.expenseId));
+      await tx.insert(expensePayers).values({
+        expenseId: data.expenseId,
+        userId: data.payerUserId,
+        paidMinor: amountMinor,
+      });
+      await tx.insert(expenseSplits).values(
+        uniqueParticipants.map((userId, i) => ({
+          expenseId: data.expenseId,
+          userId,
+          oweMinor: shares[i]!,
+          inputValue: null,
+        }))
+      );
+
+      await tx.insert(activityLog).values({
+        kind: "expense.updated",
+        actorId: user.id,
+        groupId,
+        expenseId: data.expenseId,
+        payload: {
+          before: {
+            description: existing.description,
+            amountMinor: existing.amountMinor.toString(),
+          },
+          after: {
+            description: data.description,
+            amountMinor: amountMinor.toString(),
+            participantCount: uniqueParticipants.length,
+          },
+        },
+      });
+    });
+
+    revalidatePath(`/groups/${groupId}`, "layout");
+    revalidatePath("/home");
+    revalidatePath("/activity");
+    redirect(`/groups/${groupId}/expenses/${data.expenseId}`);
   } catch (e) {
     if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
     return failure(e);

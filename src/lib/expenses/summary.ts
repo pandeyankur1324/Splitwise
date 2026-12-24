@@ -1,0 +1,44 @@
+import { listGroupMembers, listGroupsForUser } from "@/lib/groups/queries";
+import { computeBalances } from "./balances";
+import { loadGroupLedger } from "./queries";
+
+export type GroupBalance = {
+  groupId: string;
+  groupName: string;
+  currency: string;
+  netMinor: bigint;
+};
+
+export type BalanceSummary = {
+  groups: GroupBalance[];
+  /** Per-currency totals: owed = sum of positive nets, owe = sum of negative nets (positive number). */
+  totals: Record<string, { owedMinor: bigint; oweMinor: bigint }>;
+};
+
+export async function getBalanceSummary(userId: string): Promise<BalanceSummary> {
+  const groups = await listGroupsForUser(userId);
+
+  const rows = await Promise.all(
+    groups.map(async (g): Promise<GroupBalance> => {
+      const [members, ledger] = await Promise.all([
+        listGroupMembers(g.id),
+        loadGroupLedger(g.id),
+      ]);
+      const balances = computeBalances(
+        members.map((m) => m.userId),
+        ledger.expenses,
+        ledger.settlements
+      );
+      const mine = balances.find((b) => b.userId === userId)?.netMinor ?? 0n;
+      return { groupId: g.id, groupName: g.name, currency: g.currency, netMinor: mine };
+    })
+  );
+
+  const totals: BalanceSummary["totals"] = {};
+  for (const r of rows) {
+    const t = (totals[r.currency] ??= { owedMinor: 0n, oweMinor: 0n });
+    if (r.netMinor > 0n) t.owedMinor += r.netMinor;
+    else if (r.netMinor < 0n) t.oweMinor += -r.netMinor;
+  }
+  return { groups: rows, totals };
+}
