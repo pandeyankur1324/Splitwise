@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   expenses,
@@ -20,11 +20,20 @@ export type ExpenseListItem = {
   createdBy: string;
 };
 
-export async function listGroupExpenses(groupId: string, limit = 50) {
+export async function listGroupExpenses(groupId: string, limit = 50, search?: string) {
+  const term = search?.trim().slice(0, 100);
   const rows = await db
     .select()
     .from(expenses)
-    .where(and(eq(expenses.groupId, groupId), isNull(expenses.deletedAt)))
+    .where(
+      and(
+        eq(expenses.groupId, groupId),
+        isNull(expenses.deletedAt),
+        term
+          ? ilike(expenses.description, `%${term.replace(/[\\%_]/g, "\\$&")}%`)
+          : undefined
+      )
+    )
     .orderBy(desc(expenses.occurredAt), desc(expenses.createdAt))
     .limit(limit);
 
