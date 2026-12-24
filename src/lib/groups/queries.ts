@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   groups,
@@ -88,6 +88,28 @@ export async function listGroupMembers(groupId: string): Promise<MemberRow[]> {
     .where(and(eq(groupMembers.groupId, groupId), isNull(groupMembers.leftAt)))
     .orderBy(desc(groupMembers.joinedAt));
   return rows;
+}
+
+export async function listMembersForGroups(
+  groupIds: string[]
+): Promise<Record<string, { userId: string; name: string }[]>> {
+  if (groupIds.length === 0) return {};
+  const rows = await db
+    .select({
+      groupId: groupMembers.groupId,
+      userId: users.id,
+      name: users.name,
+    })
+    .from(groupMembers)
+    .innerJoin(users, eq(users.id, groupMembers.userId))
+    .where(
+      and(inArray(groupMembers.groupId, groupIds), isNull(groupMembers.leftAt))
+    );
+  const out: Record<string, { userId: string; name: string }[]> = {};
+  for (const r of rows) {
+    (out[r.groupId] ??= []).push({ userId: r.userId, name: r.name });
+  }
+  return out;
 }
 
 export async function listGroupInvites(groupId: string) {

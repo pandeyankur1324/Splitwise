@@ -9,10 +9,10 @@ if (typeof WebSocket === "undefined") {
   neonConfig.webSocketConstructor = ws;
 }
 
-const connectionString = process.env.DATABASE_URL;
+const connectionString = process.env.DATABASE_URL ?? process.env.NEON_DB;
 if (!connectionString) {
   throw new Error(
-    "DATABASE_URL is not set. Copy .env.example to .env.local and fill it in."
+    "DATABASE_URL (or NEON_DB) is not set. Copy .env.example to .env.local and fill it in."
   );
 }
 

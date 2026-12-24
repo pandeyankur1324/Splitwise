@@ -1,4 +1,6 @@
-import "dotenv/config";
+import { config } from "dotenv";
+config({ path: ".env.local" });
+config();
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { migrate } from "drizzle-orm/neon-serverless/migrator";
@@ -9,10 +11,13 @@ if (typeof WebSocket === "undefined") {
 }
 
 async function main() {
-  const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+  const url =
+    process.env.DATABASE_URL_UNPOOLED ??
+    process.env.DATABASE_URL ??
+    process.env.NEON_DB;
   if (!url) {
     throw new Error(
-      "DATABASE_URL (or DATABASE_URL_UNPOOLED) is required to run migrations."
+      "DATABASE_URL, NEON_DB, or DATABASE_URL_UNPOOLED is required to run migrations."
     );
   }
 

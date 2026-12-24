@@ -92,6 +92,36 @@ export const memberIdSchema = z.object({
   userId: z.string().uuid(),
 });
 
+/* Expenses ---------------------------------------------------------- */
+
+const amountMajorSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+(\.\d{1,2})?$/, "Enter an amount like 250 or 250.50")
+  .refine((v) => Number(v) > 0, "Amount must be greater than 0");
+
+export const createExpenseSchema = z.object({
+  groupId: z.string().uuid(),
+  description: z.string().trim().min(1, "Description is required").max(200),
+  amount: amountMajorSchema,
+  payerUserId: z.string().uuid(),
+  participantUserIds: z.array(z.string().uuid()).min(1, "Pick at least one person"),
+  occurredAt: z.string().optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const deleteExpenseSchema = z.object({
+  expenseId: z.string().uuid(),
+});
+
+export const createSettlementSchema = z.object({
+  groupId: z.string().uuid(),
+  fromUserId: z.string().uuid(),
+  toUserId: z.string().uuid(),
+  amount: amountMajorSchema,
+  notes: z.string().trim().max(500).optional(),
+});
+
 export type ActionState = {
   ok: boolean;
   error?: string;
