@@ -1,24 +1,13 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState } from "react";
 import { deleteExpenseAction } from "@/lib/expenses/actions";
 import { idle } from "@/lib/validation/schemas";
 import { SubmitButton } from "@/components/submit-button";
 
-export function DeleteExpenseButton({
-  groupId,
-  expenseId,
-}: {
-  groupId: string;
-  expenseId: string;
-}) {
-  const router = useRouter();
+// On success the server action redirects, so there is nothing to do client-side.
+export function DeleteExpenseButton({ expenseId }: { expenseId: string }) {
   const [state, action] = useActionState(deleteExpenseAction, idle);
-
-  useEffect(() => {
-    if (state.ok) router.replace(`/groups/${groupId}`);
-  }, [state.ok, groupId, router]);
 
   return (
     <form

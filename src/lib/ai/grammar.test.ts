@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { grammarParse } from "./grammar";
 
-const ctx = { memberNames: ["nikhil", "rithik", "ankit"], myName: "Ankur" };
+const ctx = {
+  memberNames: ["nikhil", "rithik", "ankit", "kartikey"],
+  groupNames: ["Goa Trip", "Flat"],
+  myName: "Ankur",
+};
 
 describe("grammarParse", () => {
   it("'sbmai 500 baat do' splits 500 with everyone", () => {
@@ -78,5 +82,50 @@ describe("grammarParse", () => {
   it("returns null when there is no amount", () => {
     expect(grammarParse("hello there", ctx)).toBeNull();
     expect(grammarParse("", ctx)).toBeNull();
+  });
+
+  it("'500 split with everyone in goa group' targets the Goa group with everyone", () => {
+    expect(grammarParse("500 split with everyone in goa group", ctx)).toMatchObject({
+      kind: "expense",
+      amount: "500",
+      participants: "all",
+      group: "Goa Trip",
+      description: "",
+      confidence: "high",
+    });
+  });
+
+  it("'goa group me 500 baat do' means everyone in that group", () => {
+    expect(grammarParse("goa group me 500 baat do", ctx)).toMatchObject({
+      participants: "all",
+      group: "Goa Trip",
+    });
+  });
+
+  it("'split 200 between rithik, kartikey & me' is a people expense with no group", () => {
+    const r = grammarParse("split 200 between rithik, kartikey & me", ctx);
+    expect(r).toMatchObject({ kind: "expense", amount: "200", group: null, description: "" });
+    if (r?.kind === "expense" && r.participants !== "all") {
+      expect([...r.participants].sort()).toEqual(["Ankur", "kartikey", "rithik"]);
+    } else {
+      throw new Error("expected explicit participants");
+    }
+  });
+
+  it("names plus a group keeps both", () => {
+    const r = grammarParse("dinner 600 split with nikhil and rithik in flat group", ctx);
+    expect(r).toMatchObject({ kind: "expense", group: "Flat", description: "dinner" });
+  });
+
+  it("does not treat a group name as a mention without 'group' or 'in'", () => {
+    expect(grammarParse("goa taxi 300", ctx)).toMatchObject({ group: null, description: "goa taxi" });
+  });
+
+  it("settlement can name a group", () => {
+    expect(grammarParse("nikhil ko 300 dede flat group mai", ctx)).toMatchObject({
+      kind: "settlement",
+      toName: "nikhil",
+      group: "Flat",
+    });
   });
 });

@@ -4,7 +4,7 @@ import { getUserRole } from "@/lib/groups/permissions";
 import { listGroupMembers } from "@/lib/groups/queries";
 import { getExpenseFull } from "@/lib/expenses/queries";
 import { fromMinor } from "@/lib/money";
-import { EditExpenseForm } from "./edit-form";
+import { EditExpenseForm } from "@/components/expense/edit-expense-form";
 
 export default async function EditExpensePage({
   params,

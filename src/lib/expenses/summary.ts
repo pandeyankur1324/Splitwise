@@ -1,6 +1,7 @@
 import { listGroupMembers, listGroupsForUser } from "@/lib/groups/queries";
 import { computeBalances } from "./balances";
 import { loadGroupLedger } from "./queries";
+import { getFriendBalances, type FriendBalance } from "./friends";
 
 export type GroupBalance = {
   groupId: string;
@@ -11,12 +12,19 @@ export type GroupBalance = {
 
 export type BalanceSummary = {
   groups: GroupBalance[];
+  friends: FriendBalance[];
   /** Per-currency totals: owed = sum of positive nets, owe = sum of negative nets (positive number). */
   totals: Record<string, { owedMinor: bigint; oweMinor: bigint }>;
 };
 
+// Expenses outside groups are always recorded in INR for now.
+const FRIEND_CURRENCY = "INR";
+
 export async function getBalanceSummary(userId: string): Promise<BalanceSummary> {
-  const groups = await listGroupsForUser(userId);
+  const [groups, friends] = await Promise.all([
+    listGroupsForUser(userId),
+    getFriendBalances(userId),
+  ]);
 
   const rows = await Promise.all(
     groups.map(async (g): Promise<GroupBalance> => {
@@ -35,10 +43,13 @@ export async function getBalanceSummary(userId: string): Promise<BalanceSummary>
   );
 
   const totals: BalanceSummary["totals"] = {};
-  for (const r of rows) {
-    const t = (totals[r.currency] ??= { owedMinor: 0n, oweMinor: 0n });
-    if (r.netMinor > 0n) t.owedMinor += r.netMinor;
-    else if (r.netMinor < 0n) t.oweMinor += -r.netMinor;
-  }
-  return { groups: rows, totals };
+  const tally = (currency: string, net: bigint) => {
+    const t = (totals[currency] ??= { owedMinor: 0n, oweMinor: 0n });
+    if (net > 0n) t.owedMinor += net;
+    else if (net < 0n) t.oweMinor += -net;
+  };
+  for (const r of rows) tally(r.currency, r.netMinor);
+  for (const f of friends) tally(FRIEND_CURRENCY, f.netMinor);
+
+  return { groups: rows, friends, totals };
 }

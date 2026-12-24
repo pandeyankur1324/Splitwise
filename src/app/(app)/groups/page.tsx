@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/current-user";
 import { listGroupsForUser } from "@/lib/groups/queries";
+import { PeopleNav } from "@/components/people-nav";
 
 export const metadata = { title: "Groups — Splitwise" };
 
@@ -16,6 +17,7 @@ export default async function GroupsPage() {
           + New
         </Link>
       </header>
+      <PeopleNav active="groups" />
 
       {groups.length === 0 ? (
         <div className="card text-sm text-neutral-500">

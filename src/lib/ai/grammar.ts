@@ -4,12 +4,14 @@
  * the caller falls back to Gemini.
  *
  * Patterns it handles (Hinglish + English):
- *   "500 lunch sabmai"                    -> split 500 for lunch with all
- *   "sabmai 500 baat do"                  -> split 500 with all
- *   "nikhil and rithik mai 200 baat do"   -> split 200 with nikhil, rithik
- *   "lunch 400"                           -> expense 400 "lunch", split all
- *   "nikhil ko 300 dede"                  -> settlement: me -> nikhil, 300
- *   "nikhil se 200 mila"                  -> settlement: nikhil -> me, 200
+ *   "500 lunch sabmai"                       -> split 500 for lunch with all
+ *   "sabmai 500 baat do"                     -> split 500 with all
+ *   "500 split with everyone in goa group"   -> split 500 with all, group "Goa"
+ *   "nikhil and rithik mai 200 baat do"      -> split 200 with nikhil, rithik
+ *   "split 200 between rithik, kartikey & me"-> split 200 with rithik, kartikey, me
+ *   "lunch 400"                              -> expense 400 "lunch", split all
+ *   "nikhil ko 300 dede"                     -> settlement: me -> nikhil, 300
+ *   "nikhil se 200 mila"                     -> settlement: nikhil -> me, 200
  */
 
 import type { Intent, ParseContext } from "./intent";
@@ -55,6 +57,8 @@ const ME_TOKENS = new Set([
   "myself",
 ]);
 
+const L = "\\p{L}\\p{N}";
+
 export function grammarParse(
   text: string,
   ctx: ParseContext
@@ -67,9 +71,12 @@ export function grammarParse(
   if (!amountMatch) return null;
   const amount = normalizeAmount(amountMatch[1]!);
 
-  const words = tokenize(lc);
+  const group = findGroup(lc, ctx.groupNames);
+  const searchText = group ? stripGroupMention(lc, group.key) : lc;
+  const words = tokenize(searchText);
   const knownMembers = new Set(ctx.memberNames.map((n) => n.toLowerCase()));
   const myName = ctx.myName.toLowerCase();
+  const groupName = group?.name ?? null;
 
   // -------------------------------------------------- settlement
   const toMatch = matchesAny(lc, SETTLE_TO);
@@ -84,6 +91,7 @@ export function grammarParse(
           amount,
           fromName: "me",
           toName: targets[0]!,
+          group: groupName,
           confidence: "high",
           source: "grammar",
         };
@@ -94,6 +102,7 @@ export function grammarParse(
           amount,
           fromName: targets[0]!,
           toName: "me",
+          group: groupName,
           confidence: "high",
           source: "grammar",
         };
@@ -110,15 +119,22 @@ export function grammarParse(
   const isSplit = matchesAny(lc, SPLIT_VERBS);
 
   const names = findNames(words, knownMembers, myName);
-  const description = extractDescription(raw, amountMatch[0]!, names, everyone);
+  const description = extractDescription(
+    raw,
+    amountMatch[0]!,
+    names,
+    everyone,
+    group?.key ?? null
+  );
 
-  if (everyone) {
+  if (everyone || (group && names.length === 0 && isSplit)) {
     return {
       kind: "expense",
       amount,
       description,
       participants: "all",
       payer: "me",
+      group: groupName,
       confidence: "high",
       source: "grammar",
     };
@@ -132,6 +148,7 @@ export function grammarParse(
       description,
       participants,
       payer: "me",
+      group: groupName,
       confidence: "high",
       source: "grammar",
     };
@@ -139,14 +156,14 @@ export function grammarParse(
 
   if (names.length === 0 && !isSplit) {
     // Lone amount + description -> an expense paid by me, with no split info.
-    // We still need the UI to pick participants. Return low confidence so
-    // it clearly shows up as "needs confirmation".
+    // Medium confidence so the UI clearly asks for confirmation.
     return {
       kind: "expense",
       amount,
       description,
       participants: "all",
       payer: "me",
+      group: groupName,
       confidence: "medium",
       source: "grammar",
     };
@@ -159,13 +176,69 @@ export function grammarParse(
 
 function tokenize(s: string): string[] {
   return s
-    .replace(/[,.!?;:()₹$]/g, " ")
+    .replace(/[,.!?;:()₹$&]/g, " ")
     .split(/\s+/)
     .filter(Boolean);
 }
 
 function matchesAny(s: string, patterns: RegExp[]): boolean {
   return patterns.some((p) => p.test(s));
+}
+
+function wordRe(word: string, flags = "u"): RegExp {
+  return new RegExp(`(?<![${L}])${escapeRegex(word)}(?![${L}])`, flags);
+}
+
+/**
+ * A group is only "mentioned" when the text says so explicitly: the word
+ * "group"/"grp" appears, or the name follows "in"/"for". This keeps a group
+ * called "Goa" from swallowing the word in "goa trip taxi 500".
+ */
+function findGroup(
+  lc: string,
+  groupNames: string[]
+): { name: string; key: string } | null {
+  if (!groupNames || groupNames.length === 0) return null;
+  const mentionsGroupWord = /(?<![\p{L}\p{N}])(group|grp)(?![\p{L}\p{N}])/u.test(lc);
+
+  const entries = groupNames.map((name) => {
+    const full = name.trim().toLowerCase();
+    const first = full.split(/\s+/)[0] ?? "";
+    return { name, full, first };
+  });
+
+  const mentioned = (key: string) =>
+    key.length >= 2 &&
+    wordRe(key).test(lc) &&
+    (mentionsGroupWord ||
+      new RegExp(`(?<![${L}])(in|for)\\s+${escapeRegex(key)}(?![${L}])`, "u").test(lc));
+
+  const fullHits = entries
+    .filter((e) => mentioned(e.full))
+    .sort((a, b) => b.full.length - a.full.length);
+  if (fullHits[0]) return { name: fullHits[0].name, key: fullHits[0].full };
+
+  const firstHits = entries.filter(
+    (e) =>
+      e.first.length >= 3 &&
+      entries.filter((o) => o.first === e.first).length === 1 &&
+      mentioned(e.first)
+  );
+  return firstHits.length === 1
+    ? { name: firstHits[0]!.name, key: firstHits[0]!.first }
+    : null;
+}
+
+function stripGroupMention(s: string, key: string): string {
+  return s
+    .replace(
+      new RegExp(
+        `(?:(?<![${L}])(?:in|for)\\s+)?(?<![${L}])${escapeRegex(key)}(?![${L}])(?:\\s+(?:group|grp)(?![${L}]))?`,
+        "giu"
+      ),
+      " "
+    )
+    .replace(/(?<![\p{L}\p{N}])(group|grp)(?![\p{L}\p{N}])/giu, " ");
 }
 
 function findNames(
@@ -188,10 +261,12 @@ function extractDescription(
   original: string,
   amountToken: string,
   foundNames: string[],
-  everyoneFlag: boolean
+  everyoneFlag: boolean,
+  groupKey: string | null
 ): string {
   // Strip the amount, verbs, and known tokens; what's left is probably the description.
   let s = original.replace(amountToken, " ");
+  if (groupKey) s = stripGroupMention(s, groupKey);
   const NOISE = [
     ...SETTLE_TO,
     ...SETTLE_FROM,
@@ -213,7 +288,8 @@ function extractDescription(
     s = s.replace(/\bsab\w*\b/gi, " ");
   }
   s = s
-    .replace(/\band\b/gi, " ")
+    .replace(/[,&]/g, " ")
+    .replace(/\b(and|aur|between|among|with)\b/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
   return s;
@@ -224,7 +300,5 @@ function escapeRegex(s: string): string {
 }
 
 function normalizeAmount(s: string): string {
-  // Strip trailing zeros from decimals but keep "250" or "250.5" / "250.50" clean.
-  if (!s.includes(".")) return s;
   return s;
 }

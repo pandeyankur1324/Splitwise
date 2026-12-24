@@ -1,7 +1,16 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
-import { activityLog, expenses, groupMembers, groups, users } from "@/db/schema";
+import {
+  activityLog,
+  expensePayers,
+  expenseSplits,
+  expenses,
+  groupMembers,
+  groups,
+  settlements,
+  users,
+} from "@/db/schema";
 
 export type ActivityItem = {
   id: string;
@@ -25,7 +34,34 @@ export async function listActivityForUser(
     .from(groupMembers)
     .where(and(eq(groupMembers.userId, userId), isNull(groupMembers.leftAt)));
   const groupIds = memberships.map((m) => m.groupId);
-  if (groupIds.length === 0) return [];
+
+  // Events outside any group are visible to the people involved.
+  const paidExpenses = db
+    .select({ id: expensePayers.expenseId })
+    .from(expensePayers)
+    .where(eq(expensePayers.userId, userId));
+  const owedExpenses = db
+    .select({ id: expenseSplits.expenseId })
+    .from(expenseSplits)
+    .where(eq(expenseSplits.userId, userId));
+  const mySettlements = db
+    .select({ id: settlements.id })
+    .from(settlements)
+    .where(or(eq(settlements.fromUserId, userId), eq(settlements.toUserId, userId)));
+
+  const visible = or(
+    groupIds.length > 0 ? inArray(activityLog.groupId, groupIds) : undefined,
+    and(
+      isNull(activityLog.groupId),
+      or(
+        eq(activityLog.actorId, userId),
+        eq(activityLog.targetUserId, userId),
+        inArray(activityLog.expenseId, paidExpenses),
+        inArray(activityLog.expenseId, owedExpenses),
+        inArray(activityLog.settlementId, mySettlements)
+      )
+    )
+  );
 
   const target = alias(users, "target");
   const rows = await db
@@ -46,7 +82,7 @@ export async function listActivityForUser(
     .leftJoin(users, eq(users.id, activityLog.actorId))
     .leftJoin(target, eq(target.id, activityLog.targetUserId))
     .leftJoin(expenses, eq(expenses.id, activityLog.expenseId))
-    .where(inArray(activityLog.groupId, groupIds))
+    .where(visible)
     .orderBy(desc(activityLog.createdAt))
     .limit(limit);
 

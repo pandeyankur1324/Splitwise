@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_PREFIXES = ["/home", "/groups", "/activity", "/account", "/add"];
+const PROTECTED_PREFIXES = [
+  "/home",
+  "/groups",
+  "/friends",
+  "/expenses",
+  "/activity",
+  "/account",
+  "/add",
+];
 const SESSION_COOKIE = "splitwise_session";
 
 export function middleware(req: NextRequest) {

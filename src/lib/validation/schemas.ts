@@ -101,7 +101,7 @@ const amountMajorSchema = z
   .refine((v) => Number(v) > 0, "Amount must be greater than 0");
 
 export const createExpenseSchema = z.object({
-  groupId: z.string().uuid(),
+  groupId: z.string().uuid().optional(),
   description: z.string().trim().min(1, "Description is required").max(200),
   amount: amountMajorSchema,
   payerUserId: z.string().uuid(),
@@ -127,7 +127,7 @@ export const deleteExpenseSchema = z.object({
 });
 
 export const createSettlementSchema = z.object({
-  groupId: z.string().uuid(),
+  groupId: z.string().uuid().optional(),
   fromUserId: z.string().uuid(),
   toUserId: z.string().uuid(),
   amount: amountMajorSchema,
@@ -158,3 +158,8 @@ export function formErrors(flat: {
     fieldErrors,
   };
 }
+
+/* Friends ----------------------------------------------------------- */
+
+export const addFriendSchema = z.object({ email: emailSchema });
+export const friendIdSchema = z.object({ userId: z.string().uuid() });

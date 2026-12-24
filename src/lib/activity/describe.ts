@@ -45,6 +45,10 @@ export function describeActivity(a: ActivityItem): string {
       return `${who} edited a comment on ${what}`;
     case "comment.deleted":
       return `${who} deleted a comment on ${what}`;
+    case "friendship.created":
+      return `${who} added ${a.targetName ?? "someone"} as a friend`;
+    case "friendship.removed":
+      return `${who} removed ${a.targetName ?? "a friend"} from friends`;
     case "group.created":
       return `${who} created the group`;
     case "group.updated":

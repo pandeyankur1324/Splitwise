@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 
 type Tab = {
   href: string;
+  /** Other path prefixes that should light this tab up. */
+  also?: string[];
   label: string;
   icon: React.ReactNode;
 };
@@ -34,7 +36,8 @@ const TABS: Tab[] = [
   },
   {
     href: "/groups",
-    label: "Groups",
+    also: ["/friends", "/expenses"],
+    label: "People",
     icon: <Icon d="M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H3v-2a4 4 0 0 1 3-3.87m3-6a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />,
   },
   {
@@ -59,7 +62,7 @@ export function TabBar() {
     >
       <ul className="relative mx-auto grid max-w-md grid-cols-5 items-end">
         {TABS.slice(0, 2).map((t) => (
-          <TabItem key={t.href} tab={t} active={isActive(pathname, t.href)} />
+          <TabItem key={t.href} tab={t} active={isActive(pathname, t)} />
         ))}
         <li className="flex justify-center">
           <Link
@@ -81,7 +84,7 @@ export function TabBar() {
           </Link>
         </li>
         {TABS.slice(2).map((t) => (
-          <TabItem key={t.href} tab={t} active={isActive(pathname, t.href)} />
+          <TabItem key={t.href} tab={t} active={isActive(pathname, t)} />
         ))}
       </ul>
     </nav>
@@ -107,7 +110,9 @@ function TabItem({ tab, active }: { tab: Tab; active: boolean }) {
   );
 }
 
-function isActive(pathname: string, href: string): boolean {
-  if (href === "/home") return pathname === "/home";
-  return pathname === href || pathname.startsWith(`${href}/`);
+function isActive(pathname: string, tab: Tab): boolean {
+  if (tab.href === "/home") return pathname === "/home";
+  return [tab.href, ...(tab.also ?? [])].some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
 }

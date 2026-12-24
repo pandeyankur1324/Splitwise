@@ -3,13 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
-import { activityLog, comments, expenses } from "@/db/schema";
+import { activityLog, comments } from "@/db/schema";
 import { requireUser } from "@/lib/auth/current-user";
-import {
-  ForbiddenError,
-  NotFoundError,
-  requireGroupMember,
-} from "@/lib/groups/permissions";
+import { ForbiddenError, NotFoundError } from "@/lib/groups/permissions";
+import { expensePath, requireExpenseAccess } from "@/lib/expenses/access";
 import {
   commentSchema,
   deleteCommentSchema,
@@ -37,13 +34,10 @@ export async function addCommentAction(
     });
     if (!parsed.success) return formErrors(parsed.error.flatten());
 
-    const [expense] = await db
-      .select({ id: expenses.id, groupId: expenses.groupId })
-      .from(expenses)
-      .where(and(eq(expenses.id, parsed.data.expenseId), isNull(expenses.deletedAt)))
-      .limit(1);
-    if (!expense || !expense.groupId) throw new NotFoundError("Expense not found");
-    await requireGroupMember(expense.groupId, user.id);
+    const { expense, groupId } = await requireExpenseAccess(
+      parsed.data.expenseId,
+      user.id
+    );
 
     await db.transaction(async (tx) => {
       const [created] = await tx
@@ -58,13 +52,13 @@ export async function addCommentAction(
       await tx.insert(activityLog).values({
         kind: "comment.created",
         actorId: user.id,
-        groupId: expense.groupId,
+        groupId,
         expenseId: expense.id,
         commentId: created.id,
       });
     });
 
-    revalidatePath(`/groups/${expense.groupId}/expenses/${expense.id}`);
+    revalidatePath(expensePath(expense.id, groupId));
     revalidatePath("/activity");
     return { ok: true, message: "Posted" };
   } catch (e) {
@@ -88,16 +82,14 @@ export async function deleteCommentAction(
         id: comments.id,
         userId: comments.userId,
         expenseId: comments.expenseId,
-        groupId: expenses.groupId,
       })
       .from(comments)
-      .innerJoin(expenses, eq(expenses.id, comments.expenseId))
       .where(and(eq(comments.id, parsed.data.commentId), isNull(comments.deletedAt)))
       .limit(1);
-    if (!row || !row.groupId) throw new NotFoundError("Comment not found");
+    if (!row || !row.expenseId) throw new NotFoundError("Comment not found");
 
-    const role = await requireGroupMember(row.groupId, user.id);
-    if (row.userId !== user.id && role === "member") {
+    const { groupId, canModerate } = await requireExpenseAccess(row.expenseId, user.id);
+    if (row.userId !== user.id && !canModerate) {
       throw new ForbiddenError("You can only delete your own comments");
     }
 
@@ -109,13 +101,13 @@ export async function deleteCommentAction(
       await tx.insert(activityLog).values({
         kind: "comment.deleted",
         actorId: user.id,
-        groupId: row.groupId,
+        groupId,
         expenseId: row.expenseId,
         commentId: row.id,
       });
     });
 
-    revalidatePath(`/groups/${row.groupId}/expenses/${row.expenseId}`);
+    revalidatePath(expensePath(row.expenseId, groupId));
     revalidatePath("/activity");
     return { ok: true, message: "Deleted" };
   } catch (e) {

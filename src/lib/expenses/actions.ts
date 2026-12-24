@@ -19,8 +19,10 @@ import {
   NotFoundError,
   requireGroupMember,
 } from "@/lib/groups/permissions";
+import { assertKnownPeople } from "@/lib/people/queries";
 import { toMinor } from "@/lib/money";
 import { computeSplits, SplitError, type SplitInput } from "./splits";
+import { expensePath, requireExpenseAccess } from "./access";
 import {
   createExpenseSchema,
   deleteExpenseSchema,
@@ -29,6 +31,8 @@ import {
   formErrors,
   type ActionState,
 } from "@/lib/validation/schemas";
+
+const NON_GROUP_CURRENCY = "INR";
 
 function splitInputsFrom(formData: FormData, userIds: string[]): SplitInput[] {
   return [...new Set(userIds)].map((userId) => ({
@@ -49,6 +53,13 @@ function failure(e: unknown): ActionState {
   return { ok: false, error: "Something went wrong. Try again." };
 }
 
+function rethrowRedirect(e: unknown): void {
+  if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
+  // Next marks redirects with a digest like "NEXT_REDIRECT;replace;/path;303;"
+  const digest = (e as { digest?: unknown } | null)?.digest;
+  if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) throw e;
+}
+
 async function assertAllMembers(
   groupId: string,
   userIds: string[]
@@ -56,15 +67,42 @@ async function assertAllMembers(
   const rows = await db
     .select({ userId: groupMembers.userId })
     .from(groupMembers)
-    .where(eq(groupMembers.groupId, groupId));
+    .where(and(eq(groupMembers.groupId, groupId), isNull(groupMembers.leftAt)));
   const active = new Set(rows.map((r) => r.userId));
   for (const id of userIds) {
     if (!active.has(id)) throw new NotFoundError("User is not in this group");
   }
 }
 
+/** Outside a group the creator must be involved, and at least two people must share the expense. */
+function assertPeopleExpense(userId: string, payerId: string, participantIds: string[]): void {
+  const everyone = new Set([payerId, ...participantIds]);
+  if (!everyone.has(userId)) {
+    throw new ForbiddenError("You must be part of the expense you add");
+  }
+  if (everyone.size < 2) throw new SplitError("Pick at least one other person");
+}
+
+async function groupCurrency(groupId: string): Promise<string> {
+  const [row] = await db
+    .select({ currency: groups.currency })
+    .from(groups)
+    .where(eq(groups.id, groupId))
+    .limit(1);
+  if (!row) throw new NotFoundError("Group not found");
+  return row.currency;
+}
+
+function revalidateMoneyViews(groupId: string | null, friendIds: string[] = []) {
+  if (groupId) revalidatePath(`/groups/${groupId}`, "layout");
+  revalidatePath("/home");
+  revalidatePath("/activity");
+  revalidatePath("/friends");
+  for (const id of friendIds) revalidatePath(`/friends/${id}`);
+}
+
 /* ------------------------------------------------------------------ */
-/* Create expense (equal split, one payer)                             */
+/* Create expense                                                      */
 /* ------------------------------------------------------------------ */
 
 export async function createExpenseAction(
@@ -74,14 +112,12 @@ export async function createExpenseAction(
   try {
     const user = await requireUser();
 
-    const participantUserIds = formData.getAll("participantUserIds").map(String);
-
     const parsed = createExpenseSchema.safeParse({
-      groupId: formData.get("groupId"),
+      groupId: formData.get("groupId") || undefined,
       description: formData.get("description"),
       amount: formData.get("amount"),
       payerUserId: formData.get("payerUserId"),
-      participantUserIds,
+      participantUserIds: formData.getAll("participantUserIds").map(String),
       splitType: formData.get("splitType") || undefined,
       occurredAt: formData.get("occurredAt") || undefined,
       notes: formData.get("notes") || undefined,
@@ -89,18 +125,16 @@ export async function createExpenseAction(
     if (!parsed.success) return formErrors(parsed.error.flatten());
 
     const data = parsed.data;
-    await requireGroupMember(data.groupId, user.id);
-    await assertAllMembers(data.groupId, [
-      data.payerUserId,
-      ...data.participantUserIds,
-    ]);
-
-    const [groupRow] = await db
-      .select({ currency: groups.currency })
-      .from(groups)
-      .where(eq(groups.id, data.groupId))
-      .limit(1);
-    if (!groupRow) throw new NotFoundError("Group not found");
+    const everyone = [data.payerUserId, ...data.participantUserIds];
+    let currency = NON_GROUP_CURRENCY;
+    if (data.groupId) {
+      await requireGroupMember(data.groupId, user.id);
+      await assertAllMembers(data.groupId, everyone);
+      currency = await groupCurrency(data.groupId);
+    } else {
+      assertPeopleExpense(user.id, data.payerUserId, data.participantUserIds);
+      await assertKnownPeople(user.id, everyone);
+    }
 
     const amountMinor = toMinor(data.amount);
     const splits = computeSplits(
@@ -108,19 +142,17 @@ export async function createExpenseAction(
       amountMinor,
       splitInputsFrom(formData, data.participantUserIds)
     );
-
-    const occurredAt = data.occurredAt
-      ? new Date(data.occurredAt)
-      : new Date();
+    const occurredAt = data.occurredAt ? new Date(data.occurredAt) : new Date();
+    const groupId = data.groupId ?? null;
 
     const expenseId = await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(expenses)
         .values({
-          groupId: data.groupId,
+          groupId,
           description: data.description,
           amountMinor,
-          currency: groupRow.currency,
+          currency,
           splitType: data.splitType,
           occurredAt,
           notes: data.notes ?? null,
@@ -147,7 +179,7 @@ export async function createExpenseAction(
       await tx.insert(activityLog).values({
         kind: "expense.created",
         actorId: user.id,
-        groupId: data.groupId,
+        groupId,
         expenseId: created.id,
         payload: {
           description: data.description,
@@ -160,13 +192,10 @@ export async function createExpenseAction(
       return created.id;
     });
 
-    revalidatePath(`/groups/${data.groupId}`);
-    revalidatePath(`/groups/${data.groupId}/balances`);
-    revalidatePath("/home");
-    revalidatePath("/activity");
-    redirect(`/groups/${data.groupId}`);
+    revalidateMoneyViews(groupId, everyone);
+    redirect(groupId ? `/groups/${groupId}` : `/expenses/${expenseId}`);
   } catch (e) {
-    if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
+    rethrowRedirect(e);
     return failure(e);
   }
 }
@@ -195,19 +224,32 @@ export async function updateExpenseAction(
     if (!parsed.success) return formErrors(parsed.error.flatten());
     const data = parsed.data;
 
-    const [existing] = await db
-      .select()
-      .from(expenses)
-      .where(and(eq(expenses.id, data.expenseId), isNull(expenses.deletedAt)))
-      .limit(1);
-    if (!existing || !existing.groupId) throw new NotFoundError("Expense not found");
-    const groupId = existing.groupId;
-
-    const role = await requireGroupMember(groupId, user.id);
-    if (existing.createdBy !== user.id && role === "member") {
-      throw new ForbiddenError("Only the expense creator or an admin can edit");
+    const { expense: existing, groupId, canEdit } = await requireExpenseAccess(
+      data.expenseId,
+      user.id
+    );
+    if (!canEdit) {
+      throw new ForbiddenError(
+        groupId
+          ? "Only the expense creator or an admin can edit"
+          : "Only the person who added this expense can edit it"
+      );
     }
-    await assertAllMembers(groupId, [data.payerUserId, ...data.participantUserIds]);
+
+    const everyone = [data.payerUserId, ...data.participantUserIds];
+    if (groupId) {
+      await assertAllMembers(groupId, everyone);
+    } else {
+      assertPeopleExpense(user.id, data.payerUserId, data.participantUserIds);
+      const [oldPayers, oldSplits] = await Promise.all([
+        db.select({ u: expensePayers.userId }).from(expensePayers).where(eq(expensePayers.expenseId, data.expenseId)),
+        db.select({ u: expenseSplits.userId }).from(expenseSplits).where(eq(expenseSplits.expenseId, data.expenseId)),
+      ]);
+      await assertKnownPeople(user.id, everyone, [
+        ...oldPayers.map((r) => r.u),
+        ...oldSplits.map((r) => r.u),
+      ]);
+    }
 
     const amountMinor = toMinor(data.amount);
     const splits = computeSplits(
@@ -266,12 +308,11 @@ export async function updateExpenseAction(
       });
     });
 
-    revalidatePath(`/groups/${groupId}`, "layout");
-    revalidatePath("/home");
-    revalidatePath("/activity");
-    redirect(`/groups/${groupId}/expenses/${data.expenseId}`);
+    revalidateMoneyViews(groupId, everyone);
+    revalidatePath(expensePath(data.expenseId, groupId));
+    redirect(expensePath(data.expenseId, groupId));
   } catch (e) {
-    if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
+    rethrowRedirect(e);
     return failure(e);
   }
 }
@@ -291,21 +332,16 @@ export async function deleteExpenseAction(
     });
     if (!parsed.success) return formErrors(parsed.error.flatten());
 
-    const [row] = await db
-      .select({
-        id: expenses.id,
-        groupId: expenses.groupId,
-        createdBy: expenses.createdBy,
-      })
-      .from(expenses)
-      .where(eq(expenses.id, parsed.data.expenseId))
-      .limit(1);
-    if (!row || !row.groupId) throw new NotFoundError("Expense not found");
-
-    const role = await requireGroupMember(row.groupId, user.id);
-    const canDelete = row.createdBy === user.id || role !== "member";
-    if (!canDelete) {
-      throw new ForbiddenError("Only the expense creator or an admin can delete");
+    const { groupId, canEdit } = await requireExpenseAccess(
+      parsed.data.expenseId,
+      user.id
+    );
+    if (!canEdit) {
+      throw new ForbiddenError(
+        groupId
+          ? "Only the expense creator or an admin can delete"
+          : "Only the person who added this expense can delete it"
+      );
     }
 
     await db.transaction(async (tx) => {
@@ -316,17 +352,15 @@ export async function deleteExpenseAction(
       await tx.insert(activityLog).values({
         kind: "expense.deleted",
         actorId: user.id,
-        groupId: row.groupId,
+        groupId,
         expenseId: parsed.data.expenseId,
       });
     });
 
-    revalidatePath(`/groups/${row.groupId}`, "layout");
-    revalidatePath("/home");
-    revalidatePath("/activity");
-    redirect(`/groups/${row.groupId}`);
+    revalidateMoneyViews(groupId);
+    redirect(groupId ? `/groups/${groupId}` : "/friends");
   } catch (e) {
-    if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
+    rethrowRedirect(e);
     return failure(e);
   }
 }
@@ -342,7 +376,7 @@ export async function createSettlementAction(
   try {
     const user = await requireUser();
     const parsed = createSettlementSchema.safeParse({
-      groupId: formData.get("groupId"),
+      groupId: formData.get("groupId") || undefined,
       fromUserId: formData.get("fromUserId"),
       toUserId: formData.get("toUserId"),
       amount: formData.get("amount"),
@@ -355,27 +389,30 @@ export async function createSettlementAction(
       return { ok: false, error: "Payer and receiver can't be the same person" };
     }
 
-    await requireGroupMember(data.groupId, user.id);
-    await assertAllMembers(data.groupId, [data.fromUserId, data.toUserId]);
-
-    const [groupRow] = await db
-      .select({ currency: groups.currency })
-      .from(groups)
-      .where(eq(groups.id, data.groupId))
-      .limit(1);
-    if (!groupRow) throw new NotFoundError("Group not found");
+    let currency = NON_GROUP_CURRENCY;
+    if (data.groupId) {
+      await requireGroupMember(data.groupId, user.id);
+      await assertAllMembers(data.groupId, [data.fromUserId, data.toUserId]);
+      currency = await groupCurrency(data.groupId);
+    } else {
+      if (user.id !== data.fromUserId && user.id !== data.toUserId) {
+        throw new ForbiddenError("You can only record payments you're part of");
+      }
+      await assertKnownPeople(user.id, [data.fromUserId, data.toUserId]);
+    }
 
     const amountMinor = toMinor(data.amount);
+    const groupId = data.groupId ?? null;
 
     await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(settlements)
         .values({
-          groupId: data.groupId,
+          groupId,
           fromUserId: data.fromUserId,
           toUserId: data.toUserId,
           amountMinor,
-          currency: groupRow.currency,
+          currency,
           notes: data.notes ?? null,
           createdBy: user.id,
         })
@@ -385,7 +422,7 @@ export async function createSettlementAction(
       await tx.insert(activityLog).values({
         kind: "settlement.created",
         actorId: user.id,
-        groupId: data.groupId,
+        groupId,
         settlementId: created.id,
         targetUserId: data.toUserId,
         payload: {
@@ -396,9 +433,7 @@ export async function createSettlementAction(
       });
     });
 
-    revalidatePath(`/groups/${data.groupId}`);
-    revalidatePath(`/groups/${data.groupId}/balances`);
-    revalidatePath("/home");
+    revalidateMoneyViews(groupId, [data.fromUserId, data.toUserId]);
     return { ok: true, message: "Settled" };
   } catch (e) {
     return failure(e);

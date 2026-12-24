@@ -17,7 +17,8 @@ const SYSTEM_PROMPT =
   `"baat do" = split equally; "sabmai"/"all" = split with everyone. ` +
   `"X ko Y dede" = settlement from me to X. ` +
   `"X se Y mila" = settlement from X to me. ` +
-  `Names must be chosen from the provided members list only. ` +
+  `Names must be chosen from the provided people list only. ` +
+  `If a group from the groups list is mentioned (e.g. "goa group"), put its name in "group"; otherwise leave it empty. ` +
   `If unclear, set kind=unknown with a short reason.`;
 
 const RESPONSE_SCHEMA = {
@@ -33,6 +34,7 @@ const RESPONSE_SCHEMA = {
     payer: { type: "STRING" },
     fromName: { type: "STRING" },
     toName: { type: "STRING" },
+    group: { type: "STRING" },
     reason: { type: "STRING" },
   },
   required: ["kind"],
@@ -46,6 +48,7 @@ type RawResponse = {
   payer?: string;
   fromName?: string;
   toName?: string;
+  group?: string;
   reason?: string;
 };
 
@@ -56,7 +59,7 @@ export async function geminiParse(
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null; // Caller treats null as "LLM unavailable"
 
-  const compactContext = `members:${ctx.memberNames.join(",")}|me:${ctx.myName}`;
+  const compactContext = `groups:${ctx.groupNames.join(",")}|people:${ctx.memberNames.join(",")}|me:${ctx.myName}`;
   const userText = `${compactContext}\ninput: ${text}`;
 
   const body = {
@@ -104,6 +107,7 @@ function toIntent(r: RawResponse): Intent {
       description: r.description ?? "",
       participants: r.participants && r.participants.length ? r.participants : "all",
       payer: r.payer ?? "me",
+      group: r.group?.trim() || null,
       confidence: "medium",
       source: "llm",
     };
@@ -114,6 +118,7 @@ function toIntent(r: RawResponse): Intent {
       amount: r.amount ?? "0",
       fromName: r.fromName ?? "me",
       toName: r.toName ?? "",
+      group: r.group?.trim() || null,
       confidence: "medium",
       source: "llm",
     };

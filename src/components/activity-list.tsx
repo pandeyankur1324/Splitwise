@@ -14,11 +14,15 @@ export function ActivityList({ items }: { items: ActivityItem[] }) {
     <ul className="flex flex-col gap-2">
       {items.map((a) => {
         const href =
-          a.groupId && a.expenseId && a.kind !== "expense.deleted"
-            ? `/groups/${a.groupId}/expenses/${a.expenseId}`
+          a.expenseId && a.kind !== "expense.deleted"
+            ? a.groupId
+              ? `/groups/${a.groupId}/expenses/${a.expenseId}`
+              : `/expenses/${a.expenseId}`
             : a.groupId
               ? `/groups/${a.groupId}`
-              : null;
+              : a.kind.startsWith("friendship") || a.kind.startsWith("settlement")
+                ? "/friends"
+                : null;
         const body = (
           <>
             <p className="text-sm">{describeActivity(a)}</p>

@@ -5,7 +5,7 @@ import { getUserRole } from "@/lib/groups/permissions";
 import { loadGroupLedger } from "@/lib/expenses/queries";
 import { computeBalances, simplifyDebts } from "@/lib/expenses/balances";
 import { formatMoney } from "@/lib/money";
-import { SettleButton } from "./settle-button";
+import { SettleButton } from "@/components/settle-button";
 
 export default async function GroupBalancesPage({
   params,

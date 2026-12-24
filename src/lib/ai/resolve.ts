@@ -24,6 +24,24 @@ export function resolvePerson(
   return prefix.length === 1 ? prefix[0]!.userId : null;
 }
 
+export type GroupRef = { id: string; name: string };
+
+/** Resolve a typed group name: exact, then unique prefix, then unique substring. */
+export function resolveGroup(token: string, groups: GroupRef[]): string | null {
+  const t = token.trim().toLowerCase();
+  if (!t) return null;
+  const tiers = [
+    groups.filter((g) => g.name.toLowerCase() === t),
+    groups.filter((g) => g.name.toLowerCase().startsWith(t)),
+    groups.filter((g) => g.name.toLowerCase().includes(t)),
+  ];
+  for (const tier of tiers) {
+    if (tier.length === 1) return tier[0]!.id;
+    if (tier.length > 1) return null;
+  }
+  return null;
+}
+
 export function resolveParticipants(
   participants: string[] | "all",
   people: Person[],
