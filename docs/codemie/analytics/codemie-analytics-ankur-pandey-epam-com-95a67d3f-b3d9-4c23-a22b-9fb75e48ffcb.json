@@ -1,0 +1,844 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-24T04:49:59.866Z",
+    "rangeLabel": "all",
+    "agents": [
+      "claude"
+    ],
+    "projectFilter": "all",
+    "totals": {
+      "sessions": 1,
+      "durationMs": 28787,
+      "turns": 1,
+      "files": 0,
+      "netLines": 0,
+      "toolCallsTotal": 0,
+      "toolSuccessRate": 0,
+      "totalCostUSD": 9.91165076,
+      "cacheReadCostUSD": 4.554816860000001,
+      "pricedSessions": 1
+    },
+    "unpricedModels": [],
+    "estimatedModels": [],
+    "localModels": [],
+    "coverage": [
+      {
+        "agentName": "claude",
+        "total": 1,
+        "priced": 1,
+        "withLog": 1
+      }
+    ],
+    "userEmail": "ankur_pandey@epam.com",
+    "periodStart": "2026-12-24T04:49:17.500Z",
+    "periodEnd": "2026-12-24T04:49:23.615Z"
+  },
+  "sessions": [
+    {
+      "sessionId": "95a67d3f-b3d9-4c23-a22b-9fb75e48ffcb",
+      "agentName": "claude",
+      "provider": "ai-run-sso",
+      "title": "continue the task",
+      "project": "C:\\Users\\AnkurPandey\\Downloads\\splitwise",
+      "branch": "main",
+      "startTime": 1798087765708,
+      "durationMs": 28787,
+      "turns": 1,
+      "fileOps": 0,
+      "linesAdded": 0,
+      "linesRemoved": 0,
+      "linesModified": 0,
+      "netLines": 0,
+      "filesChanged": 0,
+      "filesWritten": 0,
+      "filesEdited": 0,
+      "toolCallsTotal": 0,
+      "toolCallsSuccess": 0,
+      "toolCallsFailure": 0,
+      "models": [],
+      "languages": [],
+      "tools": [],
+      "tokens": {
+        "input": 111,
+        "output": 118107,
+        "cacheRead": 8335850,
+        "cacheCreation": 221397,
+        "cacheCreation1h": 221397,
+        "total": 8675465
+      },
+      "costUSD": 9.91165076,
+      "cacheReadCostUSD": 4.554816860000001,
+      "perModelCost": [
+        {
+          "model": "claude-sonnet-5-5",
+          "tokens": {
+            "input": 4,
+            "output": 4995,
+            "cacheRead": 67956,
+            "cacheCreation": 37069,
+            "cacheCreation1h": 37069,
+            "total": 110024
+          },
+          "costUSD": 0.22553256000000002,
+          "unpriced": false
+        },
+        {
+          "model": "claude-opus-4-7",
+          "tokens": {
+            "input": 107,
+            "output": 113112,
+            "cacheRead": 8267894,
+            "cacheCreation": 184328,
+            "cacheCreation1h": 184328,
+            "total": 8565441
+          },
+          "costUSD": 9.686118200000001,
+          "unpriced": false
+        }
+      ],
+      "hadLog": true,
+      "agentSessionFile": "C:\\Users\\AnkurPandey\\.claude\\projects\\C--Users-AnkurPandey-Downloads-splitwise\\6830a307-d82c-48b0-979e-4417d1631ec5.jsonl",
+      "costSeries": [
+        {
+          "t": 1798025691218,
+          "cost": 0.09690802000000001,
+          "tokens": 46986
+        },
+        {
+          "t": 1798025839800,
+          "cost": 0.75168907,
+          "tokens": 145536
+        },
+        {
+          "t": 1798025851087,
+          "cost": 0.9132306699999999,
+          "tokens": 253646
+        },
+        {
+          "t": 1798025900970,
+          "cost": 1.18260912,
+          "tokens": 373283
+        },
+        {
+          "t": 1798025931291,
+          "cost": 1.4378096699999998,
+          "tokens": 504788
+        },
+        {
+          "t": 1798025952212,
+          "cost": 1.6150911699999997,
+          "tokens": 642598
+        },
+        {
+          "t": 1798025968998,
+          "cost": 1.7944049199999996,
+          "tokens": 787743
+        },
+        {
+          "t": 1798026038578,
+          "cost": 1.9009784199999997,
+          "tokens": 935132
+        },
+        {
+          "t": 1798026051614,
+          "cost": 2.00595527,
+          "tokens": 1084428
+        },
+        {
+          "t": 1798026100248,
+          "cost": 2.1253228699999998,
+          "tokens": 1236736
+        },
+        {
+          "t": 1798026195267,
+          "cost": 2.2845258699999995,
+          "tokens": 1395432
+        },
+        {
+          "t": 1798026202949,
+          "cost": 2.3885270199999997,
+          "tokens": 1556107
+        },
+        {
+          "t": 1798026210634,
+          "cost": 2.49508897,
+          "tokens": 1718194
+        },
+        {
+          "t": 1798026223615,
+          "cost": 2.63590547,
+          "tokens": 1885012
+        },
+        {
+          "t": 1798026235352,
+          "cost": 2.7583382199999997,
+          "tokens": 2053886
+        },
+        {
+          "t": 1798026249443,
+          "cost": 2.8721706199999995,
+          "tokens": 2224868
+        },
+        {
+          "t": 1798026272212,
+          "cost": 3.0303324699999994,
+          "tokens": 2399018
+        },
+        {
+          "t": 1798026366833,
+          "cost": 3.4127546199999994,
+          "tokens": 2587466
+        },
+        {
+          "t": 1798026398085,
+          "cost": 3.6717518199999994,
+          "tokens": 2784759
+        },
+        {
+          "t": 1798026457313,
+          "cost": 3.947522919999999,
+          "tokens": 2992648
+        },
+        {
+          "t": 1798026495144,
+          "cost": 4.281143019999999,
+          "tokens": 3212929
+        },
+        {
+          "t": 1798026542100,
+          "cost": 4.595783719999999,
+          "tokens": 3444457
+        },
+        {
+          "t": 1798026553264,
+          "cost": 4.752444619999999,
+          "tokens": 3678875
+        },
+        {
+          "t": 1798026599847,
+          "cost": 4.920589519999998,
+          "tokens": 3916142
+        },
+        {
+          "t": 1798026611314,
+          "cost": 5.095547269999998,
+          "tokens": 4157472
+        },
+        {
+          "t": 1798026618168,
+          "cost": 5.248142019999998,
+          "tokens": 4401827
+        },
+        {
+          "t": 1798026986088,
+          "cost": 5.504814919999998,
+          "tokens": 4651914
+        },
+        {
+          "t": 1798027355952,
+          "cost": 5.848380119999997,
+          "tokens": 4915543
+        },
+        {
+          "t": 1798027399404,
+          "cost": 6.188345019999997,
+          "tokens": 5188294
+        },
+        {
+          "t": 1798027419462,
+          "cost": 6.469628219999997,
+          "tokens": 5469876
+        },
+        {
+          "t": 1798027479671,
+          "cost": 6.930409969999998,
+          "tokens": 5767049
+        },
+        {
+          "t": 1798027519388,
+          "cost": 7.307861219999998,
+          "tokens": 6077696
+        },
+        {
+          "t": 1798027525414,
+          "cost": 7.532083019999997,
+          "tokens": 6393656
+        },
+        {
+          "t": 1798027570697,
+          "cost": 7.729482969999998,
+          "tokens": 6711308
+        },
+        {
+          "t": 1798027582169,
+          "cost": 7.949572069999997,
+          "tokens": 7032917
+        },
+        {
+          "t": 1798027596470,
+          "cost": 8.156778519999996,
+          "tokens": 7357292
+        },
+        {
+          "t": 1798027920402,
+          "cost": 8.649940419999997,
+          "tokens": 7698733
+        },
+        {
+          "t": 1798027961288,
+          "cost": 9.053866469999997,
+          "tokens": 8052380
+        },
+        {
+          "t": 1798028059520,
+          "cost": 9.605918519999998,
+          "tokens": 8422950
+        },
+        {
+          "t": 1798086732907,
+          "cost": 9.911650759999999,
+          "tokens": 8675465
+        }
+      ],
+      "dispatches": [
+        {
+          "kind": "command",
+          "name": "model",
+          "start": 1798087576572,
+          "durationMs": 0,
+          "id": "command:326c0a19-e118-4271-833e-319d9fa924e6:0",
+          "ownerAgentId": "95a67d3f-b3d9-4c23-a22b-9fb75e48ffcb",
+          "relationshipStatus": "root",
+          "elapsedMs": 0,
+          "status": "completed",
+          "attributionStatus": "unavailable",
+          "attributionScope": "owner-window"
+        },
+        {
+          "kind": "command",
+          "name": "model",
+          "start": 1798087689207,
+          "durationMs": 0,
+          "id": "command:70186ba3-ff53-4c32-883a-6d9d9f5966bf:0",
+          "ownerAgentId": "95a67d3f-b3d9-4c23-a22b-9fb75e48ffcb",
+          "relationshipStatus": "root",
+          "elapsedMs": 0,
+          "status": "completed",
+          "attributionStatus": "unavailable",
+          "attributionScope": "owner-window"
+        }
+      ],
+      "costSource": "native-estimate",
+      "costBasis": "standard-api-tokens",
+      "dispatchesComplete": true,
+      "rootOwnCostUSD": 9.0105916,
+      "unlinkedCostUSD": 0,
+      "unlinkedAgentIds": [],
+      "observedEnd": 1798087794495,
+      "rootOwnTokens": {
+        "input": 111,
+        "output": 118107,
+        "cacheRead": 8335850,
+        "cacheCreation": 221397,
+        "cacheCreation1h": 221397,
+        "total": 8675465
+      },
+      "unlinkedTokens": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheCreation": 0,
+        "cacheCreation1h": 0,
+        "total": 0
+      },
+      "modelTimeline": [
+        {
+          "t": 1798025691218,
+          "model": "claude-sonnet-5-5",
+          "costUSD": 0.09690802,
+          "tokens": 46986
+        },
+        {
+          "t": 1798025783428,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.5259265,
+          "tokens": 47306
+        },
+        {
+          "t": 1798025839800,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.12885455,
+          "tokens": 51244
+        },
+        {
+          "t": 1798025843575,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0772442,
+          "tokens": 52211
+        },
+        {
+          "t": 1798025851087,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0842974,
+          "tokens": 55899
+        },
+        {
+          "t": 1798025853087,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.04667135,
+          "tokens": 56338
+        },
+        {
+          "t": 1798025900970,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.2227071,
+          "tokens": 63299
+        },
+        {
+          "t": 1798025908305,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1309242,
+          "tokens": 64223
+        },
+        {
+          "t": 1798025931291,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.12427635,
+          "tokens": 67282
+        },
+        {
+          "t": 1798025933356,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.07375005,
+          "tokens": 67705
+        },
+        {
+          "t": 1798025952212,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.10353145,
+          "tokens": 70105
+        },
+        {
+          "t": 1798025966623,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.11195855,
+          "tokens": 72195
+        },
+        {
+          "t": 1798025968998,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0673552,
+          "tokens": 72950
+        },
+        {
+          "t": 1798025971888,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0477862,
+          "tokens": 73218
+        },
+        {
+          "t": 1798026038578,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0587873,
+          "tokens": 74171
+        },
+        {
+          "t": 1798026044165,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0491854,
+          "tokens": 74376
+        },
+        {
+          "t": 1798026051614,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.05579145,
+          "tokens": 74920
+        },
+        {
+          "t": 1798026088957,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0582868,
+          "tokens": 75637
+        },
+        {
+          "t": 1798026100248,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0610808,
+          "tokens": 76671
+        },
+        {
+          "t": 1798026157684,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0911405,
+          "tokens": 78984
+        },
+        {
+          "t": 1798026195267,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0680625,
+          "tokens": 79712
+        },
+        {
+          "t": 1798026200579,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.05433395,
+          "tokens": 80253
+        },
+        {
+          "t": 1798026202949,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0496672,
+          "tokens": 80422
+        },
+        {
+          "t": 1798026206534,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0553135,
+          "tokens": 80950
+        },
+        {
+          "t": 1798026210634,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.05124845,
+          "tokens": 81137
+        },
+        {
+          "t": 1798026217303,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.07488195,
+          "tokens": 83094
+        },
+        {
+          "t": 1798026223615,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.06593455,
+          "tokens": 83724
+        },
+        {
+          "t": 1798026228926,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.05952485,
+          "tokens": 84119
+        },
+        {
+          "t": 1798026235352,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0629079,
+          "tokens": 84755
+        },
+        {
+          "t": 1798026239705,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.06128045,
+          "tokens": 85392
+        },
+        {
+          "t": 1798026249443,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.05255195,
+          "tokens": 85590
+        },
+        {
+          "t": 1798026259863,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0723129,
+          "tokens": 86485
+        },
+        {
+          "t": 1798026272212,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.08584895,
+          "tokens": 87665
+        },
+        {
+          "t": 1798026341663,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.19068775,
+          "tokens": 92480
+        },
+        {
+          "t": 1798026366833,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1917344,
+          "tokens": 95968
+        },
+        {
+          "t": 1798026369524,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0961741,
+          "tokens": 96658
+        },
+        {
+          "t": 1798026398085,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1628231,
+          "tokens": 100635
+        },
+        {
+          "t": 1798026423522,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1747262,
+          "tokens": 103608
+        },
+        {
+          "t": 1798026457313,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1010449,
+          "tokens": 104281
+        },
+        {
+          "t": 1798026492857,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.20211125,
+          "tokens": 109424
+        },
+        {
+          "t": 1798026495144,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.13150885,
+          "tokens": 110857
+        },
+        {
+          "t": 1798026526520,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.17181505,
+          "tokens": 114877
+        },
+        {
+          "t": 1798026542100,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.14282565,
+          "tokens": 116651
+        },
+        {
+          "t": 1798026544712,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.08359285,
+          "tokens": 117070
+        },
+        {
+          "t": 1798026553264,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.07306805,
+          "tokens": 117348
+        },
+        {
+          "t": 1798026563081,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.07763965,
+          "tokens": 117908
+        },
+        {
+          "t": 1798026599847,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.09050525,
+          "tokens": 119359
+        },
+        {
+          "t": 1798026602548,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.07509315,
+          "tokens": 119619
+        },
+        {
+          "t": 1798026611314,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0998646,
+          "tokens": 121711
+        },
+        {
+          "t": 1798026615975,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.0778228,
+          "tokens": 121956
+        },
+        {
+          "t": 1798026618168,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.07477195,
+          "tokens": 122399
+        },
+        {
+          "t": 1798026627388,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.08928535,
+          "tokens": 123175
+        },
+        {
+          "t": 1798026986088,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.16738755,
+          "tokens": 126912
+        },
+        {
+          "t": 1798027339155,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1705979,
+          "tokens": 130583
+        },
+        {
+          "t": 1798027355952,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1729673,
+          "tokens": 133046
+        },
+        {
+          "t": 1798027358549,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.10237645,
+          "tokens": 133395
+        },
+        {
+          "t": 1798027399404,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.23758845,
+          "tokens": 139356
+        },
+        {
+          "t": 1798027402860,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.14463955,
+          "tokens": 139709
+        },
+        {
+          "t": 1798027419462,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.13664365,
+          "tokens": 141873
+        },
+        {
+          "t": 1798027445497,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.20281525,
+          "tokens": 145794
+        },
+        {
+          "t": 1798027479671,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.2579665,
+          "tokens": 151379
+        },
+        {
+          "t": 1798027496807,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1909699,
+          "tokens": 153778
+        },
+        {
+          "t": 1798027519388,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.18648135,
+          "tokens": 156869
+        },
+        {
+          "t": 1798027522976,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.13012395,
+          "tokens": 157853
+        },
+        {
+          "t": 1798027525414,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.09409785,
+          "tokens": 158107
+        },
+        {
+          "t": 1798027536592,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.09557295,
+          "tokens": 158383
+        },
+        {
+          "t": 1798027570697,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.101827,
+          "tokens": 159269
+        },
+        {
+          "t": 1798027578212,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1072522,
+          "tokens": 160045
+        },
+        {
+          "t": 1798027582169,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1128369,
+          "tokens": 161564
+        },
+        {
+          "t": 1798027584470,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.09377335,
+          "tokens": 161754
+        },
+        {
+          "t": 1798027596470,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1134331,
+          "tokens": 162621
+        },
+        {
+          "t": 1798027906076,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.29535385,
+          "tokens": 170136
+        },
+        {
+          "t": 1798027920402,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.19780805,
+          "tokens": 171305
+        },
+        {
+          "t": 1798027956344,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.240064,
+          "tokens": 176457
+        },
+        {
+          "t": 1798027961288,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.16386205,
+          "tokens": 177190
+        },
+        {
+          "t": 1798027991599,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.21936695,
+          "tokens": 181564
+        },
+        {
+          "t": 1798028059520,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.3326851,
+          "tokens": 189006
+        },
+        {
+          "t": 1798028069375,
+          "model": "claude-opus-4-7",
+          "costUSD": 0.1771077,
+          "tokens": 189477
+        },
+        {
+          "t": 1798086732907,
+          "model": "claude-sonnet-5-5",
+          "costUSD": 0.12862454,
+          "tokens": 63038
+        }
+      ],
+      "routedTurnsPct": 0,
+      "skillInvocations": [],
+      "agentInvocations": [],
+      "commandInvocations": [
+        {
+          "name": "model",
+          "totalCalls": 2,
+          "successCount": 2,
+          "failureCount": 0
+        }
+      ],
+      "sessionSource": "Pure chat"
+    }
+  ]
+}
