@@ -19,7 +19,8 @@ import {
   NotFoundError,
   requireGroupMember,
 } from "@/lib/groups/permissions";
-import { toMinor, splitEvenly } from "@/lib/money";
+import { toMinor } from "@/lib/money";
+import { computeSplits, SplitError, type SplitInput } from "./splits";
 import {
   createExpenseSchema,
   deleteExpenseSchema,
@@ -29,8 +30,19 @@ import {
   type ActionState,
 } from "@/lib/validation/schemas";
 
+function splitInputsFrom(formData: FormData, userIds: string[]): SplitInput[] {
+  return [...new Set(userIds)].map((userId) => ({
+    userId,
+    value: formData.get(`splitValue:${userId}`)?.toString() ?? null,
+  }));
+}
+
 function failure(e: unknown): ActionState {
-  if (e instanceof ForbiddenError || e instanceof NotFoundError) {
+  if (
+    e instanceof ForbiddenError ||
+    e instanceof NotFoundError ||
+    e instanceof SplitError
+  ) {
     return { ok: false, error: e.message };
   }
   console.error("[expense.action]", e);
@@ -70,6 +82,7 @@ export async function createExpenseAction(
       amount: formData.get("amount"),
       payerUserId: formData.get("payerUserId"),
       participantUserIds,
+      splitType: formData.get("splitType") || undefined,
       occurredAt: formData.get("occurredAt") || undefined,
       notes: formData.get("notes") || undefined,
     });
@@ -90,8 +103,11 @@ export async function createExpenseAction(
     if (!groupRow) throw new NotFoundError("Group not found");
 
     const amountMinor = toMinor(data.amount);
-    const uniqueParticipants = [...new Set(data.participantUserIds)];
-    const shares = splitEvenly(amountMinor, uniqueParticipants.length);
+    const splits = computeSplits(
+      data.splitType,
+      amountMinor,
+      splitInputsFrom(formData, data.participantUserIds)
+    );
 
     const occurredAt = data.occurredAt
       ? new Date(data.occurredAt)
@@ -105,7 +121,7 @@ export async function createExpenseAction(
           description: data.description,
           amountMinor,
           currency: groupRow.currency,
-          splitType: "equal",
+          splitType: data.splitType,
           occurredAt,
           notes: data.notes ?? null,
           createdBy: user.id,
@@ -120,11 +136,11 @@ export async function createExpenseAction(
       });
 
       await tx.insert(expenseSplits).values(
-        uniqueParticipants.map((userId, i) => ({
+        splits.map((s) => ({
           expenseId: created.id,
-          userId,
-          oweMinor: shares[i]!,
-          inputValue: null,
+          userId: s.userId,
+          oweMinor: s.oweMinor,
+          inputValue: s.inputValue,
         }))
       );
 
@@ -136,8 +152,8 @@ export async function createExpenseAction(
         payload: {
           description: data.description,
           amountMinor: amountMinor.toString(),
-          splitType: "equal",
-          participantCount: uniqueParticipants.length,
+          splitType: data.splitType,
+          participantCount: splits.length,
         },
       });
 
@@ -172,6 +188,7 @@ export async function updateExpenseAction(
       amount: formData.get("amount"),
       payerUserId: formData.get("payerUserId"),
       participantUserIds: formData.getAll("participantUserIds").map(String),
+      splitType: formData.get("splitType") || undefined,
       occurredAt: formData.get("occurredAt") || undefined,
       notes: formData.get("notes") || undefined,
     });
@@ -193,8 +210,11 @@ export async function updateExpenseAction(
     await assertAllMembers(groupId, [data.payerUserId, ...data.participantUserIds]);
 
     const amountMinor = toMinor(data.amount);
-    const uniqueParticipants = [...new Set(data.participantUserIds)];
-    const shares = splitEvenly(amountMinor, uniqueParticipants.length);
+    const splits = computeSplits(
+      data.splitType,
+      amountMinor,
+      splitInputsFrom(formData, data.participantUserIds)
+    );
     const occurredAt = data.occurredAt ? new Date(data.occurredAt) : existing.occurredAt;
 
     await db.transaction(async (tx) => {
@@ -203,6 +223,7 @@ export async function updateExpenseAction(
         .set({
           description: data.description,
           amountMinor,
+          splitType: data.splitType,
           notes: data.notes ?? null,
           occurredAt,
           updatedAt: new Date(),
@@ -217,11 +238,11 @@ export async function updateExpenseAction(
         paidMinor: amountMinor,
       });
       await tx.insert(expenseSplits).values(
-        uniqueParticipants.map((userId, i) => ({
+        splits.map((s) => ({
           expenseId: data.expenseId,
-          userId,
-          oweMinor: shares[i]!,
-          inputValue: null,
+          userId: s.userId,
+          oweMinor: s.oweMinor,
+          inputValue: s.inputValue,
         }))
       );
 
@@ -238,7 +259,8 @@ export async function updateExpenseAction(
           after: {
             description: data.description,
             amountMinor: amountMinor.toString(),
-            participantCount: uniqueParticipants.length,
+            splitType: data.splitType,
+            participantCount: splits.length,
           },
         },
       });

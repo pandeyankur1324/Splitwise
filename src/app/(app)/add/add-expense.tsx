@@ -7,6 +7,7 @@ import type { Intent } from "@/lib/ai/intent";
 import { idle } from "@/lib/validation/schemas";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/field";
+import { SplitEditor, type UiSplitType } from "@/components/split-editor";
 
 type Person = { userId: string; name: string };
 type GroupOpt = { id: string; name: string; currency: string };
@@ -28,6 +29,8 @@ export function AddExpense({ groups, membersByGroup, meId, initialGroupId }: Pro
   const [amount, setAmount] = useState("");
   const [payerId, setPayerId] = useState(meId);
   const [selected, setSelected] = useState<string[]>(members.map((m) => m.userId));
+  const [splitType, setSplitType] = useState<UiSplitType>("equal");
+  const [splitValues, setSplitValues] = useState<Record<string, string>>({});
 
   const [aiText, setAiText] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -41,14 +44,10 @@ export function AddExpense({ groups, membersByGroup, meId, initialGroupId }: Pro
     const next = membersByGroup[id] ?? [];
     setSelected(next.map((m) => m.userId));
     setPayerId(next.some((m) => m.userId === meId) ? meId : (next[0]?.userId ?? ""));
+    setSplitType("equal");
+    setSplitValues({});
     setSettle(null);
     setAiNote(null);
-  }
-
-  function toggle(userId: string) {
-    setSelected((s) =>
-      s.includes(userId) ? s.filter((x) => x !== userId) : [...s, userId]
-    );
   }
 
   async function runAi(text: string) {
@@ -95,6 +94,7 @@ export function AddExpense({ groups, membersByGroup, meId, initialGroupId }: Pro
       setAmount(intent.amount);
       setDescription(intent.description);
       setPayerId(payer);
+      setSplitType("equal");
       setSelected(userIds.length ? userIds : members.map((m) => m.userId));
       setAiNote(
         unresolved.length
@@ -223,44 +223,18 @@ export function AddExpense({ groups, membersByGroup, meId, initialGroupId }: Pro
           </select>
         </label>
 
-        <fieldset>
-          <legend className="mb-2 flex items-center justify-between text-sm font-medium">
-            <span>Split equally between</span>
-            <button
-              type="button"
-              className="text-xs text-brand-600 hover:underline"
-              onClick={() =>
-                setSelected(
-                  selected.length === members.length ? [] : members.map((m) => m.userId)
-                )
-              }
-            >
-              {selected.length === members.length ? "Clear" : "Select all"}
-            </button>
-          </legend>
-          <ul className="flex flex-col gap-2">
-            {members.map((m) => (
-              <li key={m.userId}>
-                <label className="card flex cursor-pointer items-center gap-3 py-3">
-                  <input
-                    type="checkbox"
-                    name="participantUserIds"
-                    value={m.userId}
-                    checked={selected.includes(m.userId)}
-                    onChange={() => toggle(m.userId)}
-                    className="h-5 w-5 accent-brand-500"
-                  />
-                  <span>{m.userId === meId ? `${m.name} (you)` : m.name}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          {state.fieldErrors?.participantUserIds?.[0] && (
-            <p className="mt-1 text-sm text-red-600">
-              {state.fieldErrors.participantUserIds[0]}
-            </p>
-          )}
-        </fieldset>
+        <SplitEditor
+          members={members}
+          meId={meId}
+          amount={amount}
+          splitType={splitType}
+          onSplitType={setSplitType}
+          selected={selected}
+          onSelected={setSelected}
+          values={splitValues}
+          onValues={setSplitValues}
+          error={state.fieldErrors?.participantUserIds?.[0]}
+        />
 
         {state.error && !state.ok && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">

@@ -106,6 +106,7 @@ export const createExpenseSchema = z.object({
   amount: amountMajorSchema,
   payerUserId: z.string().uuid(),
   participantUserIds: z.array(z.string().uuid()).min(1, "Pick at least one person"),
+  splitType: z.enum(["equal", "exact", "percent", "share"]).default("equal"),
   occurredAt: z.string().optional(),
   notes: z.string().trim().max(500).optional(),
 });

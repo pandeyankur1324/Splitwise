@@ -5,6 +5,7 @@ import { updateExpenseAction } from "@/lib/expenses/actions";
 import { idle } from "@/lib/validation/schemas";
 import { Field } from "@/components/field";
 import { SubmitButton } from "@/components/submit-button";
+import { SplitEditor, type UiSplitType } from "@/components/split-editor";
 
 type Person = { userId: string; name: string };
 
@@ -23,11 +24,15 @@ export function EditExpenseForm({
     notes: string;
     payerId: string;
     participantIds: string[];
+    splitType: UiSplitType;
+    splitValues: Record<string, string>;
   };
 }) {
   const [state, action] = useActionState(updateExpenseAction, idle);
+  const [amount, setAmount] = useState(initial.amount);
   const [selected, setSelected] = useState(initial.participantIds);
-  const label = (m: Person) => (m.userId === meId ? `${m.name} (you)` : m.name);
+  const [splitType, setSplitType] = useState<UiSplitType>(initial.splitType);
+  const [values, setValues] = useState(initial.splitValues);
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -44,7 +49,8 @@ export function EditExpenseForm({
         label="Amount"
         name="amount"
         inputMode="decimal"
-        defaultValue={initial.amount}
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
         required
         error={state.fieldErrors?.amount?.[0]}
       />
@@ -59,43 +65,24 @@ export function EditExpenseForm({
         >
           {members.map((m) => (
             <option key={m.userId} value={m.userId}>
-              {label(m)}
+              {m.userId === meId ? `${m.name} (you)` : m.name}
             </option>
           ))}
         </select>
       </label>
 
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">Split equally between</legend>
-        <ul className="flex flex-col gap-2">
-          {members.map((m) => (
-            <li key={m.userId}>
-              <label className="card flex cursor-pointer items-center gap-3 py-3">
-                <input
-                  type="checkbox"
-                  name="participantUserIds"
-                  value={m.userId}
-                  checked={selected.includes(m.userId)}
-                  onChange={() =>
-                    setSelected((s) =>
-                      s.includes(m.userId)
-                        ? s.filter((x) => x !== m.userId)
-                        : [...s, m.userId]
-                    )
-                  }
-                  className="h-5 w-5 accent-brand-500"
-                />
-                <span>{label(m)}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        {state.fieldErrors?.participantUserIds?.[0] && (
-          <p className="mt-1 text-sm text-red-600">
-            {state.fieldErrors.participantUserIds[0]}
-          </p>
-        )}
-      </fieldset>
+      <SplitEditor
+        members={members}
+        meId={meId}
+        amount={amount}
+        splitType={splitType}
+        onSplitType={setSplitType}
+        selected={selected}
+        onSelected={setSelected}
+        values={values}
+        onValues={setValues}
+        error={state.fieldErrors?.participantUserIds?.[0]}
+      />
 
       {state.error && !state.ok && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">

@@ -36,6 +36,17 @@ export default async function EditExpensePage({
           notes: expense.notes ?? "",
           payerId: payers[0]?.userId ?? user.id,
           participantIds: splits.map((s) => s.userId),
+          splitType: expense.splitType,
+          splitValues: Object.fromEntries(
+            splits.map((s) => [
+              s.userId,
+              s.inputValue === null
+                ? ""
+                : expense.splitType === "share"
+                  ? s.inputValue.toString()
+                  : fromMinor(s.inputValue),
+            ])
+          ),
         }}
       />
     </main>

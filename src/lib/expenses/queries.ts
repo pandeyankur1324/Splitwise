@@ -89,6 +89,7 @@ export async function getExpenseFull(expenseId: string) {
       .select({
         userId: expenseSplits.userId,
         oweMinor: expenseSplits.oweMinor,
+        inputValue: expenseSplits.inputValue,
         name: users.name,
       })
       .from(expenseSplits)
