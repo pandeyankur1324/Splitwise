@@ -37,6 +37,7 @@ Open http://localhost:3000.
 | `SESSION_SECRET` | yes | 32+ random bytes, hex |
 | `GEMINI_API_KEY` | no | Enables the LLM fallback for the quick-add box. Without it only the built-in grammar parser runs |
 | `NEXT_PUBLIC_APP_URL` | prod | Public https URL, used in invite and reset links |
+| `ANDROID_PACKAGE_NAME`, `ANDROID_SHA256_FINGERPRINTS` | Android app | Served at `/.well-known/assetlinks.json` for the TWA |
 
 `npm run db:migrate` reads `.env.local` then `.env`.
 
@@ -53,7 +54,12 @@ The box on `/add` turns "sbmai 500 baat do", "nikhil and rithik mai 200 baat do"
 ## Phone apps
 
 - **iOS / desktop**: open the site in Safari, Share, Add to Home Screen. It installs as a PWA (manifest and icons in `public/`; regenerate icons with `node scripts/gen-icons.mjs`).
-- **Android APK**: wrap the deployed site as a Trusted Web Activity with [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap): `npx @bubblewrap/cli init --manifest https://<your-domain>/manifest.webmanifest`, then `npx @bubblewrap/cli build`. Publish the printed SHA-256 signing fingerprint at `/.well-known/assetlinks.json` so Chrome hides the address bar.
+- **Android APK**: wrap the deployed site as a Trusted Web Activity with [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (needs JDK 17 + Android SDK; Bubblewrap offers to install them on first run).
+  1. `npx @bubblewrap/cli init --manifest https://<your-domain>/manifest.webmanifest` and choose a package id such as `com.pandeyankur.splitwise`. Let it create the signing keystore and **back it up** (losing it means you can't update the app).
+  2. `npx @bubblewrap/cli build` produces `app-release-signed.apk`.
+  3. Get the signing fingerprint: `npx @bubblewrap/cli fingerprint list` (or `keytool -list -v -keystore android.keystore`).
+  4. On Railway set `ANDROID_PACKAGE_NAME` and `ANDROID_SHA256_FINGERPRINTS` (comma-separated, `AA:BB:...` form). The app then serves `/.well-known/assetlinks.json`, which makes Chrome hide the address bar.
+  5. Sideload the APK (`adb install app-release-signed.apk`, or share the file). Without step 4 it still works but shows a browser bar.
 
 ## Health check
 
